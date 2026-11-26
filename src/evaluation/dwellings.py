@@ -99,6 +99,22 @@ def boosting_gains(data, panel, permit, locked):
         'Total units are systems per area per 12-month window. The total takes the absolute error after summing months.')
 
 
+def scatter_figure(plotted, legend_title='Maturity'):
+    pairs = QUANTITIES[2:]
+    colours = yaml.safe_load(Path('configs/style.yaml').read_text(encoding='utf-8'))['data']
+    fig, ax = plt.subplots(figsize=(7, 4.7), layout='constrained')
+    fig.get_layout_engine().set(rect=(0, .04, 1, .96))
+    for group in GROUPS:
+        points = plotted.loc[plotted.maturity.eq(group)]
+        ax.scatter(points[pairs[0]], points[pairs[1]], c=colours[f'{group}_maturity'],
+                   label=group.capitalize(), s=10, alpha=.55, linewidths=0)
+    ax.set(xscale='log', yscale='log', xlabel='Private dwellings per km²',
+           ylabel='Cumulative installations per 100 private dwellings')
+    ax.legend(title=legend_title, frameon=False)
+    fig.text(.5, .005, SCOPE, ha='center', fontsize=8, in_layout=False)
+    return fig
+
+
 def run():
     branch = Path(__file__).resolve().parents[2]
     out = branch / 'reports/figures/paper'
@@ -154,17 +170,7 @@ def run():
     tables = {'areas': data, 'quartiles': summaries, 'spearman': ranks, 'scatter': plotted}
     if gains is not None:
         tables['boosting_gains'] = gains
-    colours = yaml.safe_load(Path('configs/style.yaml').read_text(encoding='utf-8'))['data']
-    fig, ax = plt.subplots(figsize=(7, 4.7), layout='constrained')
-    fig.get_layout_engine().set(rect=(0, .04, 1, .96))
-    for group in GROUPS:
-        points = plotted.loc[plotted.maturity.eq(group)]
-        ax.scatter(points[pairs[0]], points[pairs[1]], c=colours[f'{group}_maturity'],
-                   label=group.capitalize(), s=10, alpha=.55, linewidths=0)
-    ax.set(xscale='log', yscale='log', xlabel='Private dwellings per km²',
-           ylabel='Cumulative installations per 100 private dwellings')
-    ax.legend(title='Maturity', frameon=False)
-    fig.text(.5, .005, SCOPE, ha='center', fontsize=8, in_layout=False)
+    fig = scatter_figure(plotted)
     for suffix in ['.png', '.pdf']:
         fig.savefig(scatter.with_suffix(suffix), dpi=250)
     plt.close(fig)
