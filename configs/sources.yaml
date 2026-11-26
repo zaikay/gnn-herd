@@ -3,6 +3,11 @@ abs_page: https://www.abs.gov.au/statistics/standards/australian-statistical-geo
 abs_url: https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files/ASGS_Ed3_Non_ABS_Structures_GDA2020_updated_2025.zip
 abs_edition: 3
 files:
+  data/raw/2021_GCP_POA_for_AUS_short-header.zip:
+    url: https://www.abs.gov.au/census/find-census-data/datapacks/download/2021_GCP_POA_for_AUS_short-header.zip
+    retrieved_at: '2026-11-26'
+    size_bytes: 38014906
+    sha256: ccca4c72ee769d81c13dd6cfaedff7df58819267384195118f3d3b87d6c64008
   data/raw/abs_ed3_non_abs.zip:
     url: https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files/ASGS_Ed3_Non_ABS_Structures_GDA2020_updated_2025.zip
     retrieved_at: '2026-10-28T11:33:04.874252+00:00'
