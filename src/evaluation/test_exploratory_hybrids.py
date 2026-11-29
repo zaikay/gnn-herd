@@ -28,7 +28,8 @@ def main():
     with threadpool_limits(limits=1):run()
 
 def run():
-    from models.final_test_runtime import authorize,PANEL,ROOT,calendar,sha
+    from models.final_test_runtime import PANEL, ROOT, calendar, sha
+    from evaluation.reproduce_final import authorize
     from features.sealed_panel import load_prefix
     from evaluation.final_test import context
     from evaluation.gate_c_metrics import evaluate
@@ -76,8 +77,10 @@ def run():
     for name,frame in [('exploratory_hybrid_sensitivity_scores',all_scores),('exploratory_hybrid_sensitivity_claims',claims),('exploratory_hybrid_sensitivity_flags',flags),('exploratory_hybrid_sensitivity_summary',summary),('exploratory_hybrid_network_comparison',contrasts)]:
         frame=frame.copy();frame.insert(0,'scope',SCOPE);frame.to_csv(OUT/(name+'.csv'),index=False);outputs[name]=frame
     weights=pd.DataFrame([dict(scope=SCOPE,maturity=g,band=band,boosting_weight=w,network_weight=1-w) for g,bands in permit.spec['weights'].items() for band,w in bands.items()]);weights.to_csv(OUT/'exploratory_sensitivity_frozen_weights.csv',index=False)
-    from visuals.test_exploratory_hybrids import render
-    render(all_scores,OUT)
+    from evaluation.rendering import enabled
+    if enabled():
+        from visuals.test_exploratory_hybrids import render
+        render(all_scores,OUT)
     from evaluation.graph_diagnostics_report import table
     section='## EXPLORATORY 8. Frozen-weight hybrid sensitivities\n\n5 November 2026. EXPLORATORY post-test sensitivity, no fits or weight estimation. New hybrid = w times neighbour boosting ensemble + (1-w) times B2 without-installed-base ensemble. The same nine frozen six-decimal weights and origin-dependent maturity/bands are used in all three hybrid versions. Three seed forecasts are averaged before mixing/scoring. No confirmatory result, model choice or testing chain changes.\n\n'
     section+='### EXPLORATORY 8.1 Frozen weights and scoring\n\n'+table(weights.drop(columns='scope'))+'\n\n'
@@ -91,9 +94,13 @@ def run():
     report=Path('reports/experiments/test_exploratory.md');text=report.read_text(encoding='utf-8');marker='## EXPLORATORY complete outputs and provenance'
     if '## EXPLORATORY 8.' in text:
         start=text.index('## EXPLORATORY 8.');end=text.index(marker,start);text=text[:start]+text[end:]
-    assert marker in text;report.write_text(text.replace(marker,section+marker,1),encoding='utf-8');verify()
+    assert marker in text
+    if enabled():
+        report.write_text(text.replace(marker,section+marker,1),encoding='utf-8')
+    verify()
     provenance=dict(scope=SCOPE,input_sha256=inputs,weights=permit.spec['weights'],panel_sha256=sha(PANEL),last_target=permit.spec['last_target'],score_rows=len(all_scores),claim_cells=len(claims),not_lower_cells=len(flags),confirmatory_artifacts_unchanged=len(locked['artifact_sha256']),fits=0,gpu=False,saved_main_and_no_graph_origin_loss_reproduction=True,
-        source_sha256={p:sha(p) for p in ['src/evaluation/test_exploratory_hybrids.py','src/visuals/test_exploratory_hybrids.py']})
+        source_sha256={p:sha(p) for p in ['src/evaluation/test_exploratory_hybrids.py'] +
+                       (['src/visuals/test_exploratory_hybrids.py'] if enabled() else [])})
     (OUT/'exploratory_hybrid_sensitivity_provenance.json').write_text(json.dumps(provenance,indent=2)+'\n')
     names=[n+'.csv' for n in outputs]+['exploratory_sensitivity_frozen_weights.csv','exploratory_hybrid_sensitivities.png','exploratory_hybrid_sensitivities.csv','exploratory_hybrid_sensitivity_provenance.json']
     index=OUT/'index.md';old=index.read_text(encoding='utf-8');old='\n'.join(line for line in old.splitlines() if not any(n in line for n in names));index.write_text(old+'\n'+'\n'.join(f'- EXPLORATORY [{n}]({n}); evaluation.test_exploratory_hybrids / visuals.test_exploratory_hybrids.' for n in names)+'\n',encoding='utf-8')

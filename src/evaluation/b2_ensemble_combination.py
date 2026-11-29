@@ -159,8 +159,10 @@ def main():
             'saved_B2_baseline_score_rows_reproduced':b2_rows,'earlier_reference_score_rows_reproduced':earlier_rows,
             'expanding_weight_rows':len(weights),'all36_weight_rows':len(full),'bias_rows':len(bias),
             'model_refits':0,'gpu_use':False,'test_forecasts_or_losses':0}
-        from visuals.b2_ensemble_combination import render
-        render(paired_bundle['scores'],point_bundle['scores'],weights,full,bias,EXPLORE)
+        from evaluation.rendering import enabled
+        if enabled():
+            from visuals.b2_ensemble_combination import render
+            render(paired_bundle['scores'],point_bundle['scores'],weights,full,bias,EXPLORE)
         write_report(paired_bundle,point_bundle,weights,full,bias,policy)
         (ROOT/'policy_and_verification.json').write_text(json.dumps(policy,indent=2)+'\n',encoding='utf-8')
         Path('reports/experiments/t03_b2_ensemble_combination_checks.json').write_text(json.dumps(policy,indent=2)+'\n',encoding='utf-8')

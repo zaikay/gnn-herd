@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 from evaluation.v7_chain_evidence import candidate_test
 from evaluation.final_test_metrics import hac_interval
+from evaluation.national_monthly import totals
 
 SCOPE='EXPLORATORY - post-test; unadjusted descriptive inference'
 OUT=Path('data/explore/t03/test_exploratory')
@@ -101,7 +102,7 @@ def run():
     bias=test.loc[test.group.eq('all')&test.outcome.ne('total_12')&test.model.isin([OWN,NEIGH,'B2_real','combination'])].copy()
     bias['horizon']=bias.outcome.astype(int);bias['target_month']=[str(pd.Period(o,freq='M')+h) for o,h in zip(bias.origin,bias.horizon)]
     save('exploratory_signed_error',bias)
-    national=read('data/explore/t02/national_monthly.csv')
+    national=totals()
     national=national.loc[national.month.between(bias.target_month.min(),bias.target_month.max())]
     save('exploratory_national_actuals',national)
     seed_rows=[]
@@ -112,8 +113,10 @@ def run():
         reference=pd.concat([scores(part).loc[lambda d:d.model.eq('B2_real')],scores(test).loc[lambda d:d.model.isin([OWN,NEIGH])]])
         gain=gains(reference.loc[lambda d:d.group.eq('all')&d.outcome.isin(['1','6','12','total_12'])],('B2_real',),(OWN,NEIGH));gain['seed']=seed;gain['reference_view']='boosting three-seed forecast ensemble';seed_rows.append(gain)
     save('exploratory_seed_robustness',pd.concat(seed_rows,ignore_index=True))
-    from visuals.test_exploratory import render
-    render(outputs,OUT)
+    from evaluation.rendering import enabled
+    if enabled():
+        from visuals.test_exploratory import render
+        render(outputs,OUT)
     from evaluation.graph_diagnostics_report import table
     text='# EXPLORATORY post-test analyses\n\n4 November 2026. Every analysis below is exploratory, after review of the final test. No fits, tuning, new weights or confirmatory amendments. Saved forecast-derived loss tables are the inputs; national actuals reuse the existing CER summary. No target matrix is reopened.\n\n'
     text+='## EXPLORATORY conventions\n\nThree-seed forecasts are averaged before scoring in the main test and validation comparisons. Equal-area losses are averaged per origin, then equally over origins. Maturity terciles and training-only MASE denominators are inherited unchanged. RMSE is the square root of pooled MSE, not mean origin RMSE. Total errors score the sum of twelve forecasts. All DM tests use the existing HLN/Bartlett adapter, lag h-1, n-1 t reference; h=12 for total. Negative candidate-minus-reference differences favour the candidate. Pointwise 95% intervals use the approved HAC/HLN-inverted method. Descriptive p-values are two-sided and unadjusted; exploratory B1/B2 lower-tail p-values are also shown. Multiplicity and post-test selection preclude confirmatory interpretation. Undefined values remain missing.\n\n'
@@ -131,9 +134,18 @@ def run():
     text+='## EXPLORATORY complete outputs and provenance\n\nGenerator: `evaluation.test_exploratory`; visual generator: `visuals.test_exploratory`. Log: `logs/t03_test_exploratory.log`. Every CSV has an explicit exploratory scope column. No frozen or confirmatory artifact is overwritten.\n\n'
     for name in outputs:text+=f'- [EXPLORATORY {name}](../../data/explore/t03/test_exploratory/{name}.csv)\n'
     text+='\n[EXPLORATORY output index](../../data/explore/t03/test_exploratory/index.md). Private copies: visuals/t03/test_exploratory/ and reports/figures/test_exploratory/.\n'
-    Path('reports/experiments/test_exploratory.md').write_text(text,encoding='utf-8')
+    report_path = Path('reports/experiments/test_exploratory.md')
+    if not report_path.exists():
+        report_path.write_text(text,encoding='utf-8')
+    index = OUT / 'index.md'
+    if not index.exists():
+        index.write_text('# Exploratory post-test outputs\n\n' +
+                         '\n'.join(f'- [{name}.csv]({name}.csv)' for name in outputs) + '\n', encoding='utf-8')
     for path,digest in locked['artifact_sha256'].items():assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==digest
-    provenance={'scope':SCOPE,'results_commit':subprocess.run(['git','log','-1','--format=%h'],capture_output=True,text=True,check=True).stdout.strip(),'inputs':inputs,'source_sha256':{p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in ['src/evaluation/test_exploratory.py','src/visuals/test_exploratory.py']},'confirmatory_artifacts_unchanged':len(locked['artifact_sha256']),'claim_cells':len(claim),'not_lower_cells':len(failures),'fits':0,'gpu':False,'target_matrix_access':False}
+    sources = ['src/evaluation/test_exploratory.py', 'src/evaluation/national_monthly.py']
+    if enabled():
+        sources.append('src/visuals/test_exploratory.py')
+    provenance={'scope':SCOPE,'results_commit':subprocess.run(['git','log','-1','--format=%h'],capture_output=True,text=True,check=True).stdout.strip(),'inputs':inputs,'source_sha256':{p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in sources},'confirmatory_artifacts_unchanged':len(locked['artifact_sha256']),'claim_cells':len(claim),'not_lower_cells':len(failures),'fits':0,'gpu':False,'target_matrix_access':False}
     (OUT/'exploratory_provenance.json').write_text(json.dumps(provenance,indent=2)+'\n')
     print(json.dumps(provenance,indent=2))
 

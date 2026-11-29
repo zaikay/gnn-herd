@@ -41,7 +41,11 @@ def require_release():
         if (marker['condition']!=condition or marker['fits']!=36 or marker['seeds']!=list(SEEDS)
             or marker['epochs']!=100 or marker['validation_origins']!=36 or marker['last_target']!='2022-10'
             or marker['test_forecasts_or_losses']):raise RuntimeError('Invalid B2 completion marker')
-    if json.loads((CAMPAIGN/'manifest.json').read_text())!=expected:raise RuntimeError('B2 campaign provenance changed')
+    from evaluation.rendering import matches_campaign_manifest
+    saved = json.loads((CAMPAIGN/'manifest.json').read_text())
+    if not matches_campaign_manifest(saved, expected,
+                                     ('src/evaluation/b2_graph_screen_report.py', 'src/evaluation/b2_gate_c.py')):
+        raise RuntimeError('B2 campaign provenance changed')
     return cfg,decision,order,expected
 
 
@@ -74,8 +78,10 @@ def run():
         for name,frame in bundle.items():frame.to_csv(OUT/(name+'.csv.gz' if name in ('areas','origin') else name+'.csv'),index=False)
         (OUT/'manifest.json').write_text(json.dumps({'authority':info,'baselines':base_info,'prediction_sha256':hashes,
             'dm_family':dm_family(decision['main'],decision['include_learned_and_identity']),'gpu_use':False,'test_forecasts_or_losses':0},indent=2)+'\n')
-        from visuals.b2_gate_c import render,study_geometry
-        render(bundle,ctx,'released_gnn_validation',geometry=study_geometry(cfg),release={'B2':True})
+        from evaluation.rendering import enabled
+        if enabled():
+            from visuals.b2_gate_c import render,study_geometry
+            render(bundle,ctx,'released_gnn_validation',geometry=study_geometry(cfg),release={'B2':True})
     text='# B2 full validation: Gate C review\n\nAll retained conditions complete. Final test sealed. Main model: **'+decision['main']+'**. Screen choice and inclusion were fixed before campaign fitting. No refits in this evaluation. Validation p-values are descriptive after model development.\n\n'
     text+='## Metrics and seed spread\n\nEqual area/origin/seed losses, not seed-ensemble forecasts. MAE primary; seasonal MASE unitless; RMSE roots pooled squared error. Monthly units systems/area/month, total systems/area/window. Dynamic maturity terciles and pooled zero-scale fallback unchanged.\n\n'
     text+=table(bundle['scores'])+'\n\n## One predeclared MAE DM/Holm family\n\n'

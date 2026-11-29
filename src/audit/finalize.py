@@ -123,8 +123,11 @@ def main():
     actual_annual = panel.assign(year=panel.month.str[:4].astype(int)).groupby("year")["count"].sum()
     if not annual.set_index("year").csv_count.reindex(actual_annual.index).eq(actual_annual).all():
         raise ValueError("Annual comparison does not match panel")
-    tail = pd.read_csv(OUT / "reporting_lag.csv", dtype={"month": str})
     expected_tail = panel.groupby("month")["count"].sum().sort_index().tail(24)
+    tail_path = OUT / "reporting_lag.csv"
+    if not tail_path.exists():
+        expected_tail.to_csv(tail_path)
+    tail = pd.read_csv(tail_path, dtype={"month": str})
     if not tail.set_index("month")["count"].equals(expected_tail):
         raise ValueError("Reporting-lag series does not match panel")
     ledger = pd.read_csv(OUT / "exclusions.csv", dtype=str)

@@ -47,8 +47,10 @@ def run():
     summary=controls.groupby(['candidate','reference','metric','group'],as_index=False).agg(cells=('not_lower','size'),not_lower_cells=('not_lower','sum'),minimum_gain_percent=('gain_percent','min'),maximum_gain_percent=('gain_percent','max'))
     for name,frame in [('exploratory_half_scores',halves),('exploratory_control_claim_checks',controls),('exploratory_control_claim_flags',flags),('exploratory_control_claim_summary',summary)]:
         frame=frame.copy();frame.insert(0,'scope',SCOPE);frame.to_csv(OUT/(name+'.csv'),index=False)
-    from visuals.test_exploratory_halves import render
-    render(halves,OUT)
+    from evaluation.rendering import enabled
+    if enabled():
+        from visuals.test_exploratory_halves import render
+        render(halves,OUT)
     from evaluation.graph_diagnostics_report import table
     section='## EXPLORATORY 7. Test-origin halves and B2 control claim checks\n\n'
     section+='EXPLORATORY, post-test, saved three-seed forecast-ensemble losses only. Halves split **forecast origins**, not target months: October 2022-September 2023 and October 2023-September 2024, twelve origins each. Their target windows overlap; these are descriptive strata, not independent experiments or a change to the final test. No fits, new tests of significance, tuning or confirmatory changes.\n\n'
@@ -63,10 +65,13 @@ def run():
     if '## EXPLORATORY 7.' in text:
         start=text.index('## EXPLORATORY 7.');end=text.index(marker,start);text=text[:start]+text[end:]
     assert marker in text
-    report.write_text(text.replace(marker,section+marker,1),encoding='utf-8')
+    from evaluation.rendering import enabled
+    if enabled():
+        report.write_text(text.replace(marker,section+marker,1),encoding='utf-8')
     verify()
     provenance={'scope':SCOPE,'input':str(source),'input_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'half_rows':len(halves),'control_claim_cells':len(controls),'control_not_lower_cells':len(flags),'confirmatory_artifacts_unchanged':len(locked['artifact_sha256']),'fits':0,'gpu':False,'target_access':False,
-        'source_sha256':{p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in ['src/evaluation/test_exploratory_halves.py','src/visuals/test_exploratory_halves.py']}}
+        'source_sha256':{p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in ['src/evaluation/test_exploratory_halves.py'] +
+                         (['src/visuals/test_exploratory_halves.py'] if enabled() else [])}}
     (OUT/'exploratory_halves_provenance.json').write_text(json.dumps(provenance,indent=2)+'\n')
     index=OUT/'index.md';old=index.read_text(encoding='utf-8');old='\n'.join(line for line in old.splitlines() if not any(n in line for n in ['exploratory_half_scores','exploratory_control_claim','exploratory_halves_provenance']))
     names=['exploratory_half_scores.png','exploratory_half_scores.csv','exploratory_control_claim_checks.csv','exploratory_control_claim_flags.csv','exploratory_control_claim_summary.csv','exploratory_halves_provenance.json']

@@ -131,8 +131,10 @@ def report():
             extension.append({'fit_origin':q,'measured_original_fit_seconds':saved['seconds'],
                               'exact_checkpoint_available':meta.with_suffix('.joblib').exists()})
     pd.DataFrame(extension,columns=['fit_origin','measured_original_fit_seconds','exact_checkpoint_available']).to_csv(out/'c_base_campaign_extension.csv',index=False)
-    from visuals.architecture_screen import render
-    render(out)
+    from evaluation.rendering import enabled
+    if enabled():
+        from visuals.architecture_screen import render
+        render(out)
     from evaluation.graph_diagnostics_report import table
     text=f'''# Architecture screen — protocol v3 screen
 

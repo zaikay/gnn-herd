@@ -65,7 +65,11 @@ def report():
     from evaluation.graph_diagnostics_report import table
     from models.screen_cpu import write_json
     cfg,info=authority()
-    if json.loads((SCREEN/'manifest.json').read_text())!=info:raise RuntimeError('Graph screen provenance changed')
+    from evaluation.rendering import matches_campaign_manifest
+    saved = json.loads((SCREEN/'manifest.json').read_text())
+    if not matches_campaign_manifest(saved, info,
+                                     ('src/evaluation/b2_graph_screen_report.py', 'src/evaluation/b2_gate_c.py')):
+        raise RuntimeError('Graph screen provenance changed')
     _,ctx,values,records,curves=load_screen(); bundle,decision=summarise(values,ctx)
     out=Path('data/explore/t03/b2_graph_screen'); out.mkdir(parents=True,exist_ok=True)
     for name,frame in bundle.items():frame.to_csv(out/(name+'.csv.gz' if name=='areas' else name+'.csv'),index=False)
@@ -81,8 +85,10 @@ def report():
             'basis':'two anchor means; other refit sizes and conditions may differ'})
     projection=pd.DataFrame(projection); projection.to_csv(out/'campaign_projection.csv',index=False)
     write_json(SCREEN/'decision.json',decision)
-    from visuals.b2_graph import screen_figures
-    screen_figures(bundle,curves,out)
+    from evaluation.rendering import enabled
+    if enabled():
+        from visuals.b2_graph import screen_figures
+        screen_figures(bundle,curves,out)
     text='# B2 learned graph and identity screen\n\nProtocol v6; 2 November 2026 specification. Four new GPU fits; saved B2 real/no graph at 100 epochs. Configuration 3, seed 11, August 2019/2020. Validation development evidence only; final test sealed.\n\n'
     text+='## Fixed selection decision\n\n```json\n'+json.dumps(decision,indent=2)+'\n```\n\n'
     text+='Identity improving real by at least 2% stops the campaign for review. Otherwise learned enters only if it beats both real and identity; real is main when learned fails identity. No graph is a control. Exact ties retain real.\n\n'

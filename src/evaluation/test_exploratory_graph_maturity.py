@@ -13,7 +13,8 @@ from evaluation.test_exploratory_hybrids import PERIODS
 from evaluation.test_exploratory_neighbour_swap import MARKER, REPORT
 from evaluation.test_exploratory_offsets import confirmatory_hashes
 from features.sealed_panel import load_prefix
-from models.final_test_runtime import PANEL, authorize, sha, write_json
+from models.final_test_runtime import PANEL, sha, write_json
+from evaluation.reproduce_final import authorize
 
 SCOPE = 'EXPLORATORY post-results'
 PREFIX = 'exploratory_t06_'
@@ -102,7 +103,7 @@ def run():
     if MARKER not in report:
         raise ValueError('Report insertion marker missing')
     test_path = FINAL / 'ensemble_origin.csv.gz'
-    frozen_path = GRAPH / 'protocol_v7_final_test/real_control_intervals.csv'
+    frozen_path = FINAL / 'intervals.csv'
     graph_csv = GRAPH / 'graph_swap_diagnostics.csv'
     graph_json = GRAPH / 'graph_conditions_summary.json'
     validation_path = Path('data/processed/t03_b2_ensemble_combination/ensemble_origin.csv.gz')
@@ -190,7 +191,9 @@ def write_report(report, intervals, size, shuffled, validation_note, hashes, pro
                 'Generator `evaluation.test_exploratory_graph_maturity`. Log `logs/t06_analysis.log`.\n\n')
     if HEADING in report:
         report = report[:report.index(HEADING)] + report[report.index(MARKER):]
-    REPORT.write_text(report.replace(MARKER, section + MARKER, 1), encoding='utf-8')
+    from evaluation.rendering import enabled
+    if enabled():
+        REPORT.write_text(report.replace(MARKER, section + MARKER, 1), encoding='utf-8')
 
 
 if __name__ == '__main__':

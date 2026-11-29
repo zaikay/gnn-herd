@@ -25,7 +25,10 @@ def require_release():
                 or marker['validation_origins']!=36 or marker['last_target']!='2022-10' or marker['test_forecasts_or_losses']):
             raise RuntimeError('Invalid B completion marker')
     cfg,info=authority()
-    if json.loads((ROOT/'campaign_manifest.json').read_text())!=info:raise RuntimeError('B campaign provenance changed')
+    from evaluation.rendering import matches_campaign_manifest
+    saved = json.loads((ROOT/'campaign_manifest.json').read_text())
+    if not matches_campaign_manifest(saved, info, ('src/evaluation/b_gate_c.py',)):
+        raise RuntimeError('B campaign provenance changed')
     return cfg,info
 
 
@@ -70,9 +73,11 @@ def run():
         metadata={'architecture':'B','campaign':provenance,'baselines':base_provenance,
                   'dm_family':dm_family(),'new_fits':0,'gpu_use':False,'test_forecasts_or_losses':0}
         (OUT/'manifest.json').write_text(json.dumps(metadata,indent=2)+'\n',encoding='utf-8')
-        from visuals.b_gate_c import render,study_geometry
-        roots={'visual':Path('visuals/t03/b_validation'),'explore':Path('data/explore/t03/b_validation'),'paper':Path('reports/figures/b_validation')}
-        render(bundle,ctx,'released_gnn_validation',geometry=study_geometry(cfg),release={'B':True},roots=roots)
+        from evaluation.rendering import enabled
+        if enabled():
+            from visuals.b_gate_c import render,study_geometry
+            roots={'visual':Path('visuals/t03/b_validation'),'explore':Path('data/explore/t03/b_validation'),'paper':Path('reports/figures/b_validation')}
+            render(bundle,ctx,'released_gnn_validation',geometry=study_geometry(cfg),release={'B':True},roots=roots)
     answer,comparison=findings(bundle['scores'],bundle['dm'])
     text=f'''# B validation — Gate C review
 

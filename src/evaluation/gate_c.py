@@ -133,8 +133,10 @@ def main():
         metadata={'source_kind':'released_gnn_validation','protocol_sha256':signature,
                   'baseline':base_provenance,'gnn':gnn_provenance,'test_forecasts_or_losses':0}
         (output/'manifest.json').write_text(json.dumps(metadata,indent=2),encoding='utf-8')
-        from visuals.gate_c import render, study_geometry
-        render(bundle,ctx,source_kind='released_gnn_validation',geometry=study_geometry(cfg),release=metadata)
+        from evaluation.rendering import enabled
+        if enabled():
+            from visuals.gate_c import render, study_geometry
+            render(bundle,ctx,source_kind='released_gnn_validation',geometry=study_geometry(cfg),release=metadata)
         write_report(bundle,metadata,data_root=output)
         print('Released Gate C validation outputs written; no test evaluation or refit.')
 

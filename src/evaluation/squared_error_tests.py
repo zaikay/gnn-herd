@@ -1,5 +1,7 @@
 """Exploratory squared-error DM tests on the Task 10 comparison roster."""
 from dataclasses import replace
+import argparse
+import os
 import json
 from pathlib import Path
 
@@ -13,7 +15,8 @@ from evaluation.test_exploratory_hybrids import PERIODS
 from evaluation.test_exploratory_offsets import confirmatory_hashes, forecasts, verified_calendar
 from evaluation.v7_chain_evidence import candidate_test
 from features.sealed_panel import load_prefix
-from models.final_test_runtime import PANEL, ROOT, authorize, sha
+from models.final_test_runtime import PANEL, ROOT, sha
+from evaluation.reproduce_final import authorize
 
 FINAL = ROOT / 'evaluation'
 OUT = Path('data/explore/t03/test_exploratory')
@@ -80,7 +83,7 @@ def assemble(roster, origin, scores, confidence):
     return result.loc[pd.MultiIndex.from_frame(roster[KEYS])].reset_index()
 
 
-def write_report(result, forecast_hashes, locked_hashes):
+def write_report(result, forecast_hashes, locked_hashes, output=RESULT, report_path=REPORT):
     full = result.query("period == 'full_test' and candidate in @CANDIDATES and reference in @BASELINES")
     columns = ['candidate', 'reference', 'outcome', 'gain_percent', 'gain_lower95_percent',
                'gain_upper95_percent', 'p_two_sided']
@@ -114,12 +117,14 @@ def write_report(result, forecast_hashes, locked_hashes):
         f'{len(forecast_hashes)} saved forecast archives matched before and after. No models were refitted.\n\n'
         f'## Full test, all areas\n\n```text\n{detail.to_string(index=False, float_format=lambda x: f"{x:.6g}")}\n```\n\n'
         f'## Monthly horizons with p < 0.05, by group\n\n```text\n{count_table}\n```\n\n'
-        f'[Full comparison CSV](../../{RESULT.as_posix()}). Generator `evaluation.squared_error_tests`.\n')
-    REPORT.write_text(report, encoding='utf-8')
+        f'[Full comparison CSV]({Path(os.path.relpath(output, report_path.parent)).as_posix()}). '
+        'Generator `evaluation.squared_error_tests`.\n')
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(report, encoding='utf-8')
 
 
-def run():
-    for path in [RESULT, REPORT]:
+def run(output=RESULT, report_path=REPORT):
+    for path in [output, report_path]:
         if path.exists():
             raise FileExistsError(path)
     permit = authorize(check_host=False)
@@ -141,12 +146,17 @@ def run():
                         read(HALF_SCORES).query("period != 'full_test'")], ignore_index=True)
     result = assemble(roster, origin, scores, permit.spec['interval_confidence'])
     np.testing.assert_allclose(result.gain_percent, result.saved_gain_percent, rtol=0, atol=1e-10)
-    result.to_csv(RESULT, index=False)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    result.to_csv(output, index=False)
     if confirmatory_hashes(locked) != before or any(sha(path) != digest for path, digest in forecast_hashes.items()):
         raise ValueError('Locked artifacts changed')
-    write_report(result, forecast_hashes, before)
+    write_report(result, forecast_hashes, before, output, report_path)
     print(f'{len(result)} rows. Maximum gain difference {result.absolute_check_difference_pp.max():.6g} pp.')
 
 
 if __name__ == '__main__':
-    run()
+    parser = argparse.ArgumentParser(__doc__)
+    parser.add_argument('--output', type=Path, default=RESULT)
+    parser.add_argument('--report', type=Path, default=REPORT)
+    args = parser.parse_args()
+    run(args.output, args.report)

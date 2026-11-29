@@ -105,8 +105,10 @@ def main():
             'availability':'earlier forecast origins only; target month <= current origin; partial observed horizons allowed',
             'ties':'minimiser closest to 0.5','test_forecasts_or_losses':0,'model_refits':0,'B':b_provenance,'baselines':base_provenance}
     (ROOT/'policy_and_provenance.json').write_text(json.dumps(policy,indent=2)+'\n',encoding='utf-8')
-    from visuals.learned_weights import render
-    render(weights,bundle['scores'],out)
+    from evaluation.rendering import enabled
+    if enabled():
+        from visuals.learned_weights import render
+        render(weights,bundle['scores'],out)
     text='''# Expanding learned combination — 1 November 2026
 
 **Descriptive and exploratory, validation only.** No neural/boosting refits, GPU use or test-block evaluation. The earlier detailed message could not be found; the following concrete rules are newly documented implementation choices, not a claim to recover an unavailable specification.

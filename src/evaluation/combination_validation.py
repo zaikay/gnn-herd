@@ -76,8 +76,10 @@ def main():
                   'B':b_provenance,'baselines':base_provenance,'descriptive_dm_family':dm_family(),
                   'test_forecasts_or_losses':0,'new_fits':0,'gpu_use':False}
         (OUT/'manifest.json').write_text(json.dumps(metadata,indent=2)+'\n',encoding='utf-8')
-    from visuals.combination_validation import render
-    render(bundle['scores'],cost)
+    from evaluation.rendering import enabled
+    if enabled():
+        from visuals.combination_validation import render
+        render(bundle['scores'],cost)
     text='''# Equal-weight combination validation — 1 November 2026
 
 **Descriptive and exploratory; CPU only, no fits. Gate C accepted by the researcher on 1 November 2026.** Final-test targets/forecasts/losses remain untouched. All results below use the 36 frozen validation origins, November 2018–October 2021, twelve horizons, 2,634 observed areas and seeds 11/29/47.

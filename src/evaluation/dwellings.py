@@ -1,13 +1,11 @@
 """Exploratory dwelling analysis. Run from the primary data workspace."""
 from dataclasses import replace
+import argparse
 from pathlib import Path
 from zipfile import ZipFile
 import json
 import sqlite3
 
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import yaml
@@ -15,7 +13,8 @@ import yaml
 from evaluation.final_test_metrics import forecast_ensembles
 from evaluation.protocol import maturity_groups
 from features.sealed_panel import load_prefix
-from models.final_test_runtime import PANEL, ROOT, authorize, calendar, sha
+from models.final_test_runtime import PANEL, ROOT, calendar, sha
+from evaluation.reproduce_final import authorize
 
 SCOPE = 'Exploratory, defined after the test results'
 ARCHIVE = Path('data/raw/2021_GCP_POA_for_AUS_short-header.zip')
@@ -100,6 +99,9 @@ def boosting_gains(data, panel, permit, locked):
 
 
 def scatter_figure(plotted, legend_title='Maturity'):
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
     pairs = QUANTITIES[2:]
     colours = yaml.safe_load(Path('configs/style.yaml').read_text(encoding='utf-8'))['data']
     fig, ax = plt.subplots(figsize=(7, 4.7), layout='constrained')
@@ -115,11 +117,11 @@ def scatter_figure(plotted, legend_title='Maturity'):
     return fig
 
 
-def run():
-    branch = Path(__file__).resolve().parents[2]
+def run(branch=Path('.')):
     out = branch / 'reports/figures/paper'
     out.mkdir(parents=True, exist_ok=True)
     report = branch / 'reports/experiments/dwellings_exploratory_v2.md'
+    report.parent.mkdir(parents=True, exist_ok=True)
     names = ['areas', 'quartiles', 'spearman', 'boosting_gains', 'scatter']
     paths = {name: out/f'dwellings_exploratory_{name}_v2.csv' for name in names}
     scatter = paths['scatter']
@@ -165,20 +167,25 @@ def run():
     for condition, reason in reasons:
         exclusions.loc[data.index[condition].intersection(exclusions.index), reason] = True
     audit = branch/'reports/audit/dwellings_exploratory_exclusions_v2.csv'
+    audit.parent.mkdir(parents=True, exist_ok=True)
     if audit.exists():
         raise FileExistsError(audit)
     tables = {'areas': data, 'quartiles': summaries, 'spearman': ranks, 'scatter': plotted}
     if gains is not None:
         tables['boosting_gains'] = gains
-    fig = scatter_figure(plotted)
-    for suffix in ['.png', '.pdf']:
-        fig.savefig(scatter.with_suffix(suffix), dpi=250)
-    plt.close(fig)
+    from evaluation.rendering import enabled
+    links = f'[CSV]({scatter.name})'
+    if enabled():
+        import matplotlib.pyplot as plt
+        fig = scatter_figure(plotted)
+        for suffix in ['.png', '.pdf']:
+            fig.savefig(scatter.with_suffix(suffix), dpi=250)
+            links += f' / [{suffix[1:].upper()}]({scatter.with_suffix(suffix).name})'
+        plt.close(fig)
     for path, table in [(paths[name], table) for name, table in tables.items()] + [(audit, exclusions)]:
         table.assign(scope=SCOPE).to_csv(path, index=False)
     index = out/'index.md'
     with index.open('a', encoding='utf-8') as handle:
-        links = ' / '.join(f'[{ext.upper()}]({scatter.with_suffix("."+ext).name})' for ext in ['png', 'pdf', 'csv'])
         handle.write(f'\n- **Dwelling density and installations · {SCOPE}.** '
                      f'September 2024 maturity groups. Both axes use log scales. {links}. '
                      '[Methods and results](../../experiments/dwellings_exploratory_v2.md).\n')
@@ -207,4 +214,6 @@ def run():
 
 
 if __name__ == '__main__':
-    run()
+    parser = argparse.ArgumentParser(__doc__)
+    parser.add_argument('--output-root', type=Path, default=Path('.'))
+    run(parser.parse_args().output_root)

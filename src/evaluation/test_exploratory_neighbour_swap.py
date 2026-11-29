@@ -17,7 +17,8 @@ from evaluation.test_exploratory import FINAL, NEIGH, OUT, OWN, scores
 from evaluation.test_exploratory_hybrids import period_scores
 from evaluation.test_exploratory_offsets import confirmatory_hashes, verified_calendar
 from features.sealed_panel import load_prefix
-from models.final_test_runtime import PANEL, ROOT, authorize, sha, write_json
+from models.final_test_runtime import PANEL, ROOT, sha, write_json
+from evaluation.reproduce_final import authorize
 
 ORIGINAL = 'combination'
 SWAP = 'combination_own_lag'
@@ -149,10 +150,14 @@ def run():
         data.insert(0, 'scope', SCOPE)
         data.to_csv(path, index=False)
         files[path.name] = sha(path)
-    from visuals.test_exploratory_neighbour_swap import render
-    render(OUT, PREFIX)
+    from evaluation.rendering import enabled
+    if enabled():
+        from visuals.test_exploratory_neighbour_swap import render
+        render(OUT, PREFIX)
     provenance_name = PREFIX + 'provenance.json'
-    entries = [*files, PREFIX + 'differences.png', provenance_name]
+    entries = [*files, provenance_name]
+    if enabled():
+        entries.insert(-1, PREFIX + 'differences.png')
     record = dict(scope=SCOPE, csv_sha256=files, input_sha256=inputs, validation_missing=missing,
                   protocol_signature=permit.signature, last_test_target=cutoff, fits=0, gpu=False)
     if before != confirmatory_hashes(locked):
@@ -189,7 +194,9 @@ def write_report(report, summary, entries, record):
     section += '\nGenerator `evaluation.test_exploratory_neighbour_swap`. Log `logs/t05_analysis.log`.\n\n'
     if RESULTS in report:
         report = report[:report.index(RESULTS)] + report[report.index(MARKER):]
-    REPORT.write_text(report.replace(MARKER, section + MARKER, 1), encoding='utf-8')
+    from evaluation.rendering import enabled
+    if enabled():
+        REPORT.write_text(report.replace(MARKER, section + MARKER, 1), encoding='utf-8')
 
 
 def prediction_text(summary, missing):

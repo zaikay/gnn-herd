@@ -74,8 +74,10 @@ def report():
     decision=json.loads((ROOT/'extension_decision.json').read_text())
     epoch_file=ROOT/'epoch_decision.json'
     epoch_decision=json.loads(epoch_file.read_text()) if epoch_file.exists() else {'selected_epochs':None,'pending_100':decision['trigger']}
-    from visuals.b2_screen import render
-    render(out)
+    from evaluation.rendering import enabled
+    if enabled():
+        from visuals.b2_screen import render
+        render(out)
     text=f'''# B2 scaling screen
 
 Validation only; final test sealed. Selected configuration **{chosen}**, {selected['configuration']}, by minimum real-graph mean MAE over both anchors and horizons 1–12 at 65 epochs. No later 100-epoch result changes that selection. One seed (11); no seed-spread claim. Current B is its saved width-64/rate-0.003 65-epoch version, not refitted. B2 has an additional six-configuration search, so this is a development comparison rather than an isolated causal test of scaling.

@@ -70,8 +70,10 @@ def main():
 Generator: `python -m evaluation.anchor_equal_weight`; figure: `visuals.equal_weight`. These combinations are not part of the authorised B campaign or its DM family.
 '''
     Path('reports/experiments/t03_equal_weight_anchors.md').write_text(text,encoding='utf-8')
-    from visuals.equal_weight import render
-    render(scores,out)
+    from evaluation.rendering import enabled
+    if enabled():
+        from visuals.equal_weight import render
+        render(scores,out)
     print(scores.loc[scores.anchor.eq('both_anchors')&scores.band.eq('1-12')&scores.group.eq('all'),['model','mae','mase','rmse']].to_string(index=False))
 
 
