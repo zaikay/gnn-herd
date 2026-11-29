@@ -830,6 +830,18 @@ All 22 confirmatory artifact hashes matched before and after.
 
 Generator `evaluation.test_exploratory_graph_maturity`. Log `logs/t06_analysis.log`.
 
+## EXPLORATORY 12. Two-sided Diebold Mariano comparisons
+
+These results were requested after the test. The table covers nine comparisons across 13 outcomes, four area groups and three origin periods. It uses saved origin level ensemble MAE and reuses earlier DM results and graph intervals where available. The remaining cells use the frozen Bartlett HAC, HLN and Student t method. The p values are two sided and unadjusted. The intervals are pointwise.
+
+The absolute difference is candidate minus reference. Negative values favour the candidate. Percentage gain uses reference minus candidate, divided by observed reference MAE. The gain bounds rescale and reverse the absolute bounds using that same observed reference. They are rescaled MAE difference intervals. At horizon 12 and for the 12-month total in each half, the horizon equals the number of origins. The means and gains are available, with undefined inference.
+
+Both reproduction checks passed. The all-area full-test horizon 1 GNN comparison against own lag boosting gave -0.170 systems per area per month, interval [-0.278, -0.063], and two-sided p=0.0033. For the Hybrid comparison, p=1.3653e-05, twice the protocol v7 one-sided value. All 22 confirmatory artifact hashes matched before and after.
+
+[EXPLORATORY combined CSV](../../data/explore/t03/test_exploratory/exploratory_t10_main_dm.csv) (SHA256 `a26f25a1c006f785d6dc99a77fd192bab5e399f793c19f99221544f0099fc5ac`).
+
+Source SHA256 hashes and reuse counts are recorded in `logs/t10_analysis.log`. Generator `evaluation.test_exploratory_main_dm`.
+
 ## EXPLORATORY complete outputs and provenance
 
 Generator: `evaluation.test_exploratory`; visual generator: `visuals.test_exploratory`. Log: `logs/t03_test_exploratory.log`. Every CSV has an explicit exploratory scope column. No frozen or confirmatory artifact is overwritten.
